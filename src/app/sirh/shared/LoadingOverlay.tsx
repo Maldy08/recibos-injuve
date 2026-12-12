@@ -1,4 +1,4 @@
-import { ImSpinner2 } from "react-icons/im";
+import { LuLoader2 } from "react-icons/lu";
 
 interface LoadingOverlayProps {
   text?: string;
@@ -6,10 +6,10 @@ interface LoadingOverlayProps {
 
 export default function LoadingOverlay({ text = "Cargando..." }: LoadingOverlayProps) {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-black bg-opacity-40 z-50">
-      <div className="flex flex-col items-center gap-4 bg-white rounded-xl shadow-lg px-8 py-6">
-        <ImSpinner2 className="animate-spin text-4xl text-[#6e1e2a]" />
-        <span className="text-[#6e1e2a] font-semibold text-lg">{text}</span>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-primary-950/40 p-4" role="status">
+      <div className="flex items-center gap-3 rounded-xl bg-white px-6 py-4 shadow-overlay">
+        <LuLoader2 className="h-5 w-5 animate-spin text-primary-700" />
+        <span className="text-sm font-medium text-stone-800">{text}</span>
       </div>
     </div>
   );

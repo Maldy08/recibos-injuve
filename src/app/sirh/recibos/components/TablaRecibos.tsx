@@ -2,7 +2,7 @@
 
 import usePdf from "@/app/hooks/usePdf";
 import { useState } from "react";
-import { FaRegFilePdf } from "react-icons/fa";
+import { LuFileText, LuLoader2 } from "react-icons/lu";
 import { Table, Column } from "@/app/sirh/shared/Table";
 import { FichaEmpleado } from "./FichaEmpleado";
 
@@ -25,12 +25,14 @@ interface Props {
     anioInicial: string;
 }
 
+const moneda = (v: string) => Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" });
+
 const columns: Column<Recibo>[] = [
-    { key: "periodo", label: "Periodo" },
-    { key: "fechaPago", label: "Fecha de Pago" },
-    { key: "percepciones", label: "Percepciones", align: "right", render: (v: string) => Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) },
-    { key: "deducciones", label: "Deducciones", align: "right", render: (v: string) => Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) },
-    { key: "neto", label: "Neto", align: "right", render: (v: string) => Number(v).toLocaleString("es-MX", { style: "currency", currency: "MXN" }) },
+    { key: "periodo", label: "Periodo", render: (v: number) => <span className="font-medium text-stone-900">{v}</span> },
+    { key: "fechaPago", label: "Fecha de pago", nowrap: true },
+    { key: "percepciones", label: "Percepciones", align: "right", render: moneda },
+    { key: "deducciones", label: "Deducciones", align: "right", render: moneda },
+    { key: "neto", label: "Neto", align: "right", render: (v: string) => <span className="font-semibold text-stone-900">{moneda(v)}</span> },
 ];
 
 export const TablaRecibos = ({
@@ -56,43 +58,79 @@ export const TablaRecibos = ({
         }
     };
 
-    // Si quieres cambiar de año, deberías hacerlo en el page y volver a pasar los props
+    const botonPdf = (row: Recibo) => {
+        const estaCargando = generandoPeriodo === row.periodo;
+        return (
+            <button
+                onClick={() => openPdfHandler(row.empleado, row.periodo)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-medium text-primary-700 transition-colors hover:border-primary-200 hover:bg-primary-50 disabled:cursor-not-allowed disabled:opacity-40"
+                aria-label={`Descargar PDF del periodo ${row.periodo}`}
+                disabled={generandoPeriodo !== null}
+            >
+                {estaCargando ? (
+                    <LuLoader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                    <LuFileText className="h-3.5 w-3.5" />
+                )}
+                {estaCargando ? "Generando…" : "PDF"}
+            </button>
+        );
+    };
 
     return (
-        <div className="mx-auto px-4">
-            <div className="flex items-center justify-between mt-6 mb-4">
-                <FichaEmpleado empleado={
-                    { nombre, numero: empleado, rfc, curp }
-                }/>
-            </div>
+        <div className="space-y-6">
+            <header className="flex flex-wrap items-baseline justify-between gap-2">
+                <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Mis recibos</h1>
+                <p className="text-sm text-stone-500">
+                    Ejercicio <span className="cifras font-medium text-stone-700">{anioInicial}</span>
+                    {" · "}
+                    <span className="cifras">{recibos.length}</span> {recibos.length === 1 ? "recibo" : "recibos"}
+                </p>
+            </header>
 
-            <Table
-                data={recibos}
-                columns={columns}
-                loading={false}
-                acciones={(row) => {
-                    const estaCargando = generandoPeriodo === row.periodo;
-                    const algunOtroCargando = generandoPeriodo !== null && generandoPeriodo !== row.periodo;
-                    return (
-                        <button
-                            onClick={() => openPdfHandler(row.empleado, row.periodo)}
-                            className="text-[#6e1e2a] hover:text-[#5b1823] disabled:opacity-40 disabled:cursor-not-allowed transition-colors p-1"
-                            aria-label={`Ver PDF del periodo ${row.periodo}`}
-                            disabled={generandoPeriodo !== null}
-                            title={estaCargando ? "Generando PDF..." : "Descargar PDF"}
-                        >
-                            {estaCargando ? (
-                                <svg className="animate-spin h-5 w-5 text-[#6e1e2a]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
-                                </svg>
-                            ) : (
-                                <FaRegFilePdf className="w-5 h-5" />
-                            )}
-                        </button>
-                    );
-                }}
-            />
+            <FichaEmpleado empleado={{ nombre, numero: empleado, rfc, curp }} />
+
+            {/* Móvil: lista compacta con el neto visible sin desplazamiento horizontal */}
+            <ul className="cifras divide-y divide-stone-100 overflow-hidden rounded-xl border border-stone-200 bg-white shadow-card sm:hidden">
+                {recibos.length === 0 && (
+                    <li className="px-4 py-10 text-center text-sm text-stone-500">
+                        No hay recibos registrados en {anioInicial}.
+                    </li>
+                )}
+                {recibos.map((row) => (
+                    <li key={row.periodo} className="px-4 py-3.5">
+                        <div className="flex items-start justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-sm font-medium text-stone-900">Periodo {row.periodo}</p>
+                                <p className="mt-0.5 text-xs text-stone-500">{row.fechaPago}</p>
+                            </div>
+                            <div className="text-right">
+                                <p className="text-xs text-stone-500">Neto</p>
+                                <p className="text-base font-semibold text-stone-900">{moneda(row.neto)}</p>
+                            </div>
+                        </div>
+                        <div className="mt-2.5 flex items-center justify-between gap-3">
+                            <p className="text-xs text-stone-500">
+                                Perc. <span className="text-stone-700">{moneda(row.percepciones)}</span>
+                                <span className="px-1.5 text-stone-300">·</span>
+                                Ded. <span className="text-stone-700">{moneda(row.deducciones)}</span>
+                            </p>
+                            {botonPdf(row)}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+
+            <div className="hidden sm:block">
+                <Table
+                    data={recibos}
+                    columns={columns}
+                    loading={false}
+                    emptyText={`No hay recibos registrados en ${anioInicial}.`}
+                    accionesLabel="Recibo"
+                    acciones={botonPdf}
+                />
+            </div>
         </div>
     );
 };

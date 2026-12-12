@@ -2,69 +2,80 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { signOut } from 'next-auth/react';
-import { FaUserCircle } from 'react-icons/fa';
+import { LuChevronDown, LuLogOut } from 'react-icons/lu';
 
 interface ButtonHeaderProps {
   user: string;
 }
 
+const iniciales = (nombre: string) =>
+  nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join('')
+    .toUpperCase();
+
 export const ButtonHeader = ({ user }: ButtonHeaderProps) => {
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Cierra el menú si se hace clic fuera
+  // Cierra el menú con clic fuera o con Escape
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setOpen(false);
       }
     };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
   }, []);
 
   return (
-    <div className="relative" ref={dropdownRef}>
+    <div className="relative flex-shrink-0" ref={dropdownRef}>
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 text-sm font-medium text-white hover:text-gray-300 focus:outline-none transition-colors duration-200 bg-white/10 hover:bg-white/20 px-3 py-2 rounded-lg"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        className="flex items-center gap-2.5 rounded-lg py-1.5 pl-1.5 pr-2.5 text-sm text-white transition-colors duration-150 hover:bg-white/10"
       >
-        <FaUserCircle className="text-lg lg:text-xl flex-shrink-0" />
-        <span className="hidden sm:inline truncate max-w-[150px] lg:max-w-[200px]">{user}</span>
-        <svg 
-          className={`w-3 h-3 lg:w-4 lg:h-4 transition-transform duration-200 flex-shrink-0 ${open ? 'rotate-180' : ''}`} 
-          fill="none" 
-          stroke="currentColor" 
-          strokeWidth="2" 
-          viewBox="0 0 24 24"
-        >
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
+        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-white/[0.15] text-xs font-semibold tracking-wide">
+          {iniciales(user)}
+        </span>
+        <span className="hidden max-w-[220px] truncate font-medium capitalize sm:inline">
+          {user.toLowerCase()}
+        </span>
+        <LuChevronDown
+          className={`h-4 w-4 flex-shrink-0 text-white/60 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        />
       </button>
 
       {open && (
-        <>
-          {/* Overlay para cerrar en móviles */}
-          <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setOpen(false)} />
-          
-          <div className="absolute right-0 mt-2 w-48 lg:w-56 bg-white text-gray-800 rounded-lg shadow-xl ring-1 ring-black/10 z-50 border border-gray-200">
-            <div className="p-3 border-b border-gray-100">
-              <p className="text-xs text-gray-500 uppercase tracking-wider">Usuario</p>
-              <p className="text-sm font-medium text-gray-900 truncate">{user}</p>
-            </div>
-            <div className="py-1">
-              <button
-                onClick={() => signOut({ callbackUrl: '/logout' })}
-                className="flex items-center w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 transition-colors duration-150"
-              >
-                <svg className="w-4 h-4 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                </svg>
-                Cerrar sesión
-              </button>
-            </div>
+        <div
+          role="menu"
+          className="animate-openmodal absolute right-0 z-50 mt-2 w-64 overflow-hidden rounded-xl border border-stone-200 bg-white text-stone-800 shadow-overlay"
+        >
+          <div className="border-b border-stone-100 px-4 py-3">
+            <p className="text-xs text-stone-500">Sesión iniciada como</p>
+            <p className="truncate text-sm font-medium capitalize text-stone-900">{user.toLowerCase()}</p>
           </div>
-        </>
+          <button
+            role="menuitem"
+            onClick={() => signOut({ callbackUrl: '/logout' })}
+            className="flex w-full items-center gap-3 px-4 py-3 text-left text-sm text-primary-700 transition-colors duration-150 hover:bg-primary-50"
+          >
+            <LuLogOut className="h-4 w-4" />
+            Cerrar sesión
+          </button>
+        </div>
       )}
     </div>
   );

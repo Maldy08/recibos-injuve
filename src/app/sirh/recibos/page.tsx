@@ -42,9 +42,7 @@ export default async function RecibosPage({
   const recibos = await getRecibos(empleado!, tipo!, anio);
 
   return (
-    <div>
-      <div className="overflow-x-auto">
-        <TablaRecibos
+    <TablaRecibos
           empleado={empleado!}
           nombre={nombre!}
           rfc={rfc!}
@@ -53,7 +51,5 @@ export default async function RecibosPage({
           recibos={recibos}
           anioInicial={anio}
         />
-      </div>
-    </div>
   );
 }

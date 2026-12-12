@@ -3,15 +3,56 @@
 @tailwind utilities;
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  --guinda: #6e1e2a;
+  --guinda-oscuro: #281519;
+  --oro: #cda877;
+  --fondo: #f7f5f4;
+  --tinta: #1c1917;
+  color-scheme: light;
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background-color: #f6f6f6;
+  color: var(--tinta);
+  background-color: var(--fondo);
   overscroll-behavior-y: contain;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: #ecccd3;
+  color: #3f1119;
+}
+
+:focus-visible {
+  outline: 2px solid var(--guinda);
+  outline-offset: 2px;
+}
+
+/* Sobre superficies oscuras (sidebar, header, login) el anillo es dorado */
+.superficie-oscura :focus-visible {
+  outline-color: var(--oro);
+}
+
+input,
+textarea {
+  caret-color: var(--guinda);
+}
+
+/* Cifras de nómina: dígitos de ancho fijo para que las columnas alineen */
+.cifras {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Scrollbars discretas en tono cálido */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d6d0cc transparent;
+}
+
+.superficie-oscura,
+.superficie-oscura * {
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
 }
 
 /* PWA Animations */

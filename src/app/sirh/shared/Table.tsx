@@ -1,16 +1,15 @@
 'use client';
 
 import { useState, useEffect } from "react";
-import {
-  FaChevronLeft,
-  FaChevronRight,
-} from "react-icons/fa";
+import { LuChevronLeft, LuChevronRight } from "react-icons/lu";
 import LoadingOverlay from "./LoadingOverlay";
 
 export interface Column<T> {
   key: keyof T;
   label: string;
   align?: "left" | "right" | "center";
+  /** Evita que el contenido se parta en varias líneas (fechas, rangos). */
+  nowrap?: boolean;
   render?: (value: any, row: T, index?: number) => React.ReactNode;
 }
 
@@ -19,14 +18,21 @@ interface TableProps<T> {
   columns: Column<T>[];
   loading?: boolean;
   acciones?: (row: T) => React.ReactNode;
+  accionesLabel?: string;
+  emptyText?: string;
   rowsPerPage?: number;
 }
+
+const alineacion = (align?: Column<unknown>["align"]) =>
+  align === "right" ? "text-right" : align === "center" ? "text-center" : "text-left";
 
 export const Table = <T,>({
   data,
   columns,
   loading = false,
   acciones,
+  accionesLabel = "Acciones",
+  emptyText = "No hay datos disponibles.",
   rowsPerPage = 10,
 }: TableProps<T>) => {
   const [page, setPage] = useState(1);
@@ -36,117 +42,102 @@ export const Table = <T,>({
   const handlePrev = () => setPage((p) => Math.max(1, p - 1));
   const handleNext = () => setPage((p) => Math.min(totalPages, p + 1));
 
-  // Solo resetear la página cuando cambia la longitud de los datos
+  // Si la página actual queda fuera de rango tras cambiar los datos, ajustar
   useEffect(() => {
-    // Si la página actual es mayor que el total de páginas disponibles, ajustar
     if (page > totalPages) {
       setPage(Math.max(1, totalPages));
     }
   }, [data.length, page, totalPages]);
 
   return (
-    <div className="relative rounded-2xl border border-gray-200 shadow-lg bg-white overflow-x-auto w-full">
+    <div className="relative w-full overflow-hidden rounded-xl border border-stone-200 bg-white shadow-card">
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center z-10 bg-white bg-opacity-80">
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/80">
           <LoadingOverlay text="Cargando..." />
         </div>
       )}
 
-      <table className="min-w-full divide-y divide-gray-200 text-sm font-sans">
-        <thead className="sticky top-0 z-10 bg-[#f9fafb] text-gray-700 text-sm border-b shadow-sm">
-          <tr>
-            {acciones && (
-              <th className="px-5 py-3 text-center font-semibold tracking-wider">
-                ACCIONES
-              </th>
-            )}
-            {columns.map((col) => (
-              <th
-                key={String(col.key)}
-                className={`px-5 py-3 font-semibold tracking-wider ${
-                  col.align === "right"
-                    ? "text-right"
-                    : col.align === "center"
-                    ? "text-center"
-                    : "text-left"
-                }`}
-              >
-                {col.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {paginatedData.length === 0 && !loading ? (
+      <div className="overflow-x-auto">
+        <table className="cifras min-w-full text-sm">
+          <thead className="border-b border-stone-200 bg-stone-50">
             <tr>
-              <td
-                colSpan={columns.length + (acciones ? 1 : 0)}
-                className="text-center py-8 text-gray-400 italic"
-              >
-                No hay datos disponibles.
-              </td>
+              {acciones && (
+                <th scope="col" className="px-4 py-3 text-left text-xs font-medium text-stone-500">
+                  {accionesLabel}
+                </th>
+              )}
+              {columns.map((col) => (
+                <th
+                  key={String(col.key)}
+                  scope="col"
+                  className={`whitespace-nowrap px-4 py-3 text-xs font-medium text-stone-500 ${alineacion(col.align)}`}
+                >
+                  {col.label}
+                </th>
+              ))}
             </tr>
-          ) : (
-            paginatedData.map((row, idx) => (
-              <tr
-                key={idx}
-                className="even:bg-white odd:bg-gray-50 hover:bg-[#fdebed] transition-colors border-b border-gray-100"
-              >
-                {acciones && (
-                  <td className="px-5 py-3 text-center">
-                    {acciones(row)}
-                  </td>
-                )}
-                {columns.map((col) => (
-                  <td
-                    key={String(col.key)}
-                    className={`px-5 py-3 align-middle text-xs text-gray-800 ${
-                      col.align === "right"
-                        ? "text-right"
-                        : col.align === "center"
-                        ? "text-center"
-                        : ""
-                    }`}
-                  >
-                    {col.render
-                      ? col.render(row[col.key], row, (page - 1) * rowsPerPage + idx)
-                      : String(row[col.key] ?? "")}
-                  </td>
-                ))}
+          </thead>
+          <tbody className="divide-y divide-stone-100">
+            {paginatedData.length === 0 && !loading ? (
+              <tr>
+                <td
+                  colSpan={columns.length + (acciones ? 1 : 0)}
+                  className="px-4 py-12 text-center text-sm text-stone-500"
+                >
+                  {emptyText}
+                </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              paginatedData.map((row, idx) => (
+                <tr key={idx} className="transition-colors hover:bg-primary-50/60">
+                  {acciones && (
+                    <td className="whitespace-nowrap px-4 py-2.5">{acciones(row)}</td>
+                  )}
+                  {columns.map((col) => (
+                    <td
+                      key={String(col.key)}
+                      className={`px-4 py-2.5 align-middle text-stone-700 ${alineacion(col.align)} ${
+                        col.nowrap || col.align === "right" ? "whitespace-nowrap" : ""
+                      }`}
+                    >
+                      {col.render
+                        ? col.render(row[col.key], row, (page - 1) * rowsPerPage + idx)
+                        : String(row[col.key] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
 
       {/* Paginación y total de registros */}
       {totalPages > 1 && (
-        <div className="flex justify-between items-center gap-3 py-4 px-6 bg-[#f9f4f5] rounded-b-xl">
-          {/* Total de registros a la izquierda */}
-          <span className="text-xs text-gray-600 font-medium">
-            Total de registros: <span className="font-bold">{data.length}</span>
+        <div className="flex items-center justify-between gap-3 border-t border-stone-200 px-4 py-3">
+          <span className="text-xs text-stone-500">
+            <span className="font-medium text-stone-700">{data.length}</span> registros
           </span>
-          {/* Botones de paginación a la derecha */}
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1">
             <button
               onClick={handlePrev}
               disabled={page === 1}
-              className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#6e1e2a] text-white hover:bg-[#5b1823] disabled:opacity-40 disabled:cursor-not-allowed shadow-md transition transform hover:scale-105"
-              title="Anterior"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              aria-label="Página anterior"
             >
-              <FaChevronLeft />
+              <LuChevronLeft className="h-4 w-4" />
             </button>
-            <span className="text-sm font-medium select-none">
-              Página <span className="font-bold">{page}</span> de{" "}
-              <span className="font-bold">{totalPages}</span>
+            <span className="select-none px-2 text-xs text-stone-600">
+              Página <span className="font-medium text-stone-900">{page}</span> de{" "}
+              <span className="font-medium text-stone-900">{totalPages}</span>
             </span>
             <button
               onClick={handleNext}
               disabled={page === totalPages}
-              className="w-9 h-9 flex items-center justify-center rounded-lg bg-[#6e1e2a] text-white hover:bg-[#5b1823] disabled:opacity-40 disabled:cursor-not-allowed shadow-md transition transform hover:scale-105"
-              title="Siguiente"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-stone-600 transition-colors hover:bg-stone-100 hover:text-stone-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
+              aria-label="Página siguiente"
             >
-              <FaChevronRight />
+              <LuChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>

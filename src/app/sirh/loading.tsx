@@ -1,9 +1,10 @@
+import { LuLoader2 } from "react-icons/lu";
+
 export default function Loading() {
   return (
-    <div className="flex items-center justify-center h-64">
-      <span className="text-lg font-semibold text-[#6e1e2a] animate-pulse">
-        Cargando informacion...
-      </span>
+    <div className="flex h-64 items-center justify-center gap-2.5 text-sm text-stone-500" role="status">
+      <LuLoader2 className="h-5 w-5 animate-spin text-primary-700" />
+      Cargando información…
     </div>
   );
 }

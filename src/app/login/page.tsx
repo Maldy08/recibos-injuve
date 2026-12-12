@@ -22,13 +22,21 @@ export default async function LoginPage() {
     const sistema = process.env.NOMBRE_SISTEMA;
 
     return (
-        <section className=" bg-primary-900 dark:bg-gray-900">
-            <div className="flex flex-col items-center justify-center px-6 py-8 mx-auto md:h-screen lg:py-0">
-
-                <Image src={"/assets/logo.png"} alt="logo" width={400} height={100} className="m-6" />
-                <FormLogin titulo={ sistema! } />
+        <main className="superficie-oscura flex min-h-[100dvh] flex-col bg-primary-950">
+            <div className="flex flex-1 flex-col items-center justify-center px-5 py-10">
+                <Image
+                    src="/assets/logo.png"
+                    alt="Gobierno de Baja California · Instituto de la Juventud"
+                    width={360}
+                    height={78}
+                    priority
+                    className="mb-10 h-auto w-[280px] sm:w-[360px]"
+                />
+                <FormLogin titulo={ sistema || 'Sistema Integral de Recursos Humanos' } />
             </div>
-        </section>
-
+            <p className="px-5 pb-6 text-center text-xs text-white/40">
+                Instituto de la Juventud del Estado de Baja California
+            </p>
+        </main>
     );
 }

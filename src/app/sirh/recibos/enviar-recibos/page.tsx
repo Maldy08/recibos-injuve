@@ -23,14 +23,15 @@ export default async function EnviarRecibosPage() {
     const resumen: ResumenRecibo[] = Array.isArray(data) ? data : [data];
 
     return (
-        <div>
-            <div className="flex items-center justify-center">
-                <h1 className="text-2xl font-bold">Enviar Recibos de Nómina</h1>
-            </div>
+        <div className="space-y-6">
+            <header>
+                <h1 className="text-2xl font-semibold tracking-tight text-stone-900">Enviar recibos de nómina</h1>
+                <p className="mt-1 max-w-2xl text-sm text-stone-500">
+                    Elige un periodo para enviar por correo el recibo a cada empleado. Antes de enviar se te pedirá confirmar.
+                </p>
+            </header>
 
-            <div className="overflow-x-auto max-w-3xl mx-auto px-4">
-                <TablaEnviarRecibos resumen={resumen}  />
-            </div>
+            <TablaEnviarRecibos resumen={resumen} />
         </div>
     );
 }

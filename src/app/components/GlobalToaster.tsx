@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { LuCheckCircle2, LuCircle } from "react-icons/lu";
+import { LuCheckCircle2, LuXCircle, LuInfo } from "react-icons/lu";
 import { APP_TOAST_EVENT, AppToastPayload, AppToastType, toast } from "@/app/lib/toast";
 
 interface ToastMessage {
@@ -58,7 +58,7 @@ export function GlobalToaster() {
   }
 
   return (
-    <div className="fixed top-4 right-4 z-[100] flex flex-col gap-2 w-full max-w-sm px-2 sm:px-0">
+    <div className="fixed top-20 right-4 z-[100] flex flex-col gap-2 w-full max-w-sm px-2 sm:px-0">
       {messages.map((message) => {
         const isSuccess = message.type === "success";
         const isError = message.type === "error";
@@ -66,21 +66,22 @@ export function GlobalToaster() {
         return (
           <div
             key={message.id}
-            className={`rounded-lg border shadow-md px-4 py-3 text-sm flex items-start gap-2 whitespace-pre-line ${
+            role={isError ? "alert" : "status"}
+            className={`animate-fade-in rounded-lg border shadow-raised px-4 py-3 text-sm flex items-start gap-2.5 whitespace-pre-line ${
               isSuccess
-                ? "bg-green-50 border-green-200 text-green-800"
+                ? "bg-white border-emerald-200 text-emerald-900"
                 : isError
-                ? "bg-red-50 border-red-200 text-red-800"
-                : "bg-blue-50 border-blue-200 text-blue-800"
+                ? "bg-white border-red-200 text-red-900"
+                : "bg-white border-stone-200 text-stone-800"
             }`}
           >
             <span className="mt-0.5">
               {isSuccess ? (
-                <LuCheckCircle2 size={18} />
+                <LuCheckCircle2 size={18} className="text-emerald-600" />
               ) : isError ? (
-                <LuCircle size={18} />
+                <LuXCircle size={18} className="text-red-600" />
               ) : (
-                <LuCircle size={18} />
+                <LuInfo size={18} className="text-primary-700" />
               )}
             </span>
             <p>{message.text}</p>

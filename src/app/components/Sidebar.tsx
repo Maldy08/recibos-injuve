@@ -1,14 +1,117 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, type ComponentType } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { LuReceipt, LuBellRing, LuUsers, LuCalendarDays, LuBriefcase, LuLayers, LuFolderOpen, LuUserCog, LuDatabase } from "react-icons/lu";
+import {
+  LuReceipt,
+  LuBellRing,
+  LuUsers,
+  LuCalendarDays,
+  LuBriefcase,
+  LuLayers,
+  LuFolderOpen,
+  LuUserCog,
+  LuDatabase,
+  LuChevronDown,
+  LuHome,
+} from "react-icons/lu";
 import { IoMenuOutline, IoCloseOutline } from "react-icons/io5";
 
 interface SidebarProps {
   isAdmin?: boolean;
+}
+
+type Icono = ComponentType<{ className?: string }>;
+
+const RUTAS_CATALOGOS = [
+  "/sirh/admin/empleados",
+  "/sirh/admin/puestos",
+  "/sirh/admin/categorias",
+  "/sirh/admin/usuarios",
+  "/sirh/admin/catalogos",
+];
+
+const baseItem =
+  "group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors duration-150";
+const itemInactivo = "text-white/70 hover:bg-white/[0.06] hover:text-white";
+const itemActivo = "bg-white/10 text-white font-medium";
+
+function NavLink({
+  href,
+  icon: Icon,
+  label,
+  activo,
+  onNavigate,
+  sub = false,
+}: {
+  href: string;
+  icon?: Icono;
+  label: string;
+  activo: boolean;
+  onNavigate: () => void;
+  sub?: boolean;
+}) {
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-current={activo ? "page" : undefined}
+      className={`${baseItem} ${sub ? "py-2" : ""} ${activo ? itemActivo : itemInactivo}`}
+    >
+      {Icon && (
+        <Icon
+          className={`h-[18px] w-[18px] flex-shrink-0 transition-colors ${
+            activo ? "text-secondary-300" : "text-white/50 group-hover:text-white/80"
+          }`}
+        />
+      )}
+      <span className="truncate">{label}</span>
+    </Link>
+  );
+}
+
+function NavGroup({
+  icon: Icon,
+  label,
+  abierto,
+  activo,
+  onToggle,
+  children,
+}: {
+  icon: Icono;
+  label: string;
+  abierto: boolean;
+  activo: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={abierto}
+        className={`${baseItem} justify-between ${activo ? "text-white font-medium" : itemInactivo}`}
+      >
+        <span className="flex items-center gap-3">
+          <Icon
+            className={`h-[18px] w-[18px] flex-shrink-0 ${
+              activo ? "text-secondary-300" : "text-white/50 group-hover:text-white/80"
+            }`}
+          />
+          {label}
+        </span>
+        <LuChevronDown
+          className={`h-4 w-4 text-white/40 transition-transform duration-200 ${abierto ? "rotate-180" : ""}`}
+        />
+      </button>
+      {abierto && (
+        <div className="ml-[21px] mt-1 space-y-0.5 border-l border-white/10 pl-3">{children}</div>
+      )}
+    </div>
+  );
 }
 
 export const Sidebar = ({ isAdmin }: SidebarProps) => {
@@ -17,23 +120,14 @@ export const Sidebar = ({ isAdmin }: SidebarProps) => {
   const [catalogosSubmenuOpen, setCatalogosSubmenuOpen] = useState(false);
   const pathname = usePathname();
 
-  // Auto-abrir submenu si estamos en una ruta de recibos
-  useEffect(() => {
-    if (pathname.includes('/sirh/recibos')) {
-      setSubmenuOpen(true);
-    }
-  }, [pathname]);
+  const enRecibos = pathname.includes("/sirh/recibos");
+  const enCatalogos = RUTAS_CATALOGOS.some((ruta) => pathname.includes(ruta));
 
-  // Auto-abrir submenu si estamos en una ruta de catÃ¡logos
+  // Auto-abrir submenús según la ruta actual
   useEffect(() => {
-    if (pathname.includes('/sirh/admin/empleados') || 
-        pathname.includes('/sirh/admin/puestos') || 
-        pathname.includes('/sirh/admin/categorias') ||
-        pathname.includes('/sirh/admin/usuarios') ||
-        pathname.includes('/sirh/admin/catalogos')) {
-      setCatalogosSubmenuOpen(true);
-    }
-  }, [pathname]);
+    if (enRecibos) setSubmenuOpen(true);
+    if (enCatalogos) setCatalogosSubmenuOpen(true);
+  }, [enRecibos, enCatalogos]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -46,7 +140,7 @@ export const Sidebar = ({ isAdmin }: SidebarProps) => {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Cerrar sidebar al hacer clic en un enlace (solo mÃ³vil)
+  // Cerrar sidebar al hacer clic en un enlace (solo móvil)
   const handleLinkClick = () => {
     if (window.innerWidth < 1024) {
       setIsOpen(false);
@@ -55,10 +149,10 @@ export const Sidebar = ({ isAdmin }: SidebarProps) => {
 
   return (
     <>
-      {/* Overlay para mÃ³viles */}
+      {/* Overlay para móviles */}
       {isOpen && (
-        <div 
-          className="fixed inset-0 bg-black/50 z-30 lg:hidden" 
+        <div
+          className="fixed inset-0 z-30 bg-primary-950/60 lg:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
@@ -67,290 +161,104 @@ export const Sidebar = ({ isAdmin }: SidebarProps) => {
       {!isOpen && (
         <button
           onClick={() => setIsOpen(true)}
-          className="lg:hidden fixed top-2.5 left-3 z-50 text-white p-2 rounded-lg hover:bg-white/10 transition-colors duration-200"
+          className="superficie-oscura fixed left-3 top-3 z-50 rounded-lg p-2 text-white transition-colors duration-150 hover:bg-white/10 lg:hidden"
           aria-label="Abrir menú"
         >
-          <IoMenuOutline className="w-6 h-6" />
+          <IoMenuOutline className="h-6 w-6" />
         </button>
       )}
 
       <aside
-        className={`fixed top-0 left-0 w-64 h-full bg-gradient-to-b from-[#281519] to-[#0f0709] text-white shadow-2xl transform transition-transform duration-300 ease-in-out ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        } lg:translate-x-0 lg:relative z-40`}
-        aria-label="Sidebar"
+        className={`superficie-oscura fixed left-0 top-0 z-40 h-full w-64 transform bg-primary-950 text-white transition-transform duration-300 ease-out ${
+          isOpen ? "translate-x-0 shadow-overlay" : "-translate-x-full"
+        } lg:relative lg:translate-x-0`}
+        aria-label="Menú principal"
       >
-        <div className="flex flex-col h-full">
-          {/* Header con logo */}
-          <div className="p-6 border-b border-white/10">
-            <div className="flex items-center justify-between">
+        <div className="flex h-full flex-col">
+          {/* Logo */}
+          <div className="flex h-16 items-center justify-between gap-2 border-b border-white/10 px-5">
+            <Link href="/sirh" onClick={handleLinkClick} aria-label="Ir al inicio">
               <Image
                 src="/assets/logo.png"
-                alt="Logo INJUVE"
-                width={150}
-                height={45}
+                alt="Gobierno de Baja California · Instituto de la Juventud"
+                width={196}
+                height={49}
                 priority
-                className="object-contain"
+                className="h-auto w-[196px] object-contain"
               />
-              {/* Botón cerrar en móviles */}
-              {isOpen && (
-                <button
-                  onClick={() => setIsOpen(false)}
-                  className="lg:hidden bg-white/10 hover:bg-white/20 text-white p-2 rounded-lg transition-colors duration-200"
-                  aria-label="Cerrar menú"
-                >
-                  <IoCloseOutline className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-
+            </Link>
+            {isOpen && (
+              <button
+                onClick={() => setIsOpen(false)}
+                className="rounded-lg p-1.5 text-white/70 transition-colors duration-150 hover:bg-white/10 hover:text-white lg:hidden"
+                aria-label="Cerrar menú"
+              >
+                <IoCloseOutline className="h-5 w-5" />
+              </button>
+            )}
           </div>
 
-          {/* Navegación principal */}
-          <nav className="flex-1 px-4 py-6 space-y-2 overflow-y-auto">
-            {/* Catálogos */}
+          {/* Navegación */}
+          <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-5">
+            <div className="space-y-0.5">
+              <NavLink
+                href="/sirh"
+                icon={LuHome}
+                label="Inicio"
+                activo={pathname === "/sirh"}
+                onNavigate={handleLinkClick}
+              />
+              <NavGroup
+                icon={LuReceipt}
+                label="Recibos"
+                abierto={submenuOpen}
+                activo={enRecibos}
+                onToggle={() => setSubmenuOpen(!submenuOpen)}
+              >
+                <NavLink
+                  sub
+                  href="/sirh/recibos"
+                  label="Mis recibos"
+                  activo={pathname === "/sirh/recibos"}
+                  onNavigate={handleLinkClick}
+                />
+              </NavGroup>
+            </div>
+
             {isAdmin && (
               <div>
-                <button
-                  onClick={() => setCatalogosSubmenuOpen(!catalogosSubmenuOpen)}
-                  className={`w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 ${
-                    pathname.includes('/sirh/admin/empleados') || 
-                    pathname.includes('/sirh/admin/puestos') || 
-                    pathname.includes('/sirh/admin/categorias') ||
-                    pathname.includes('/sirh/admin/usuarios') ||
-                    pathname.includes('/sirh/admin/catalogos')
-                      ? "bg-white/15 text-white" 
-                      : "text-gray-300 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg transition-colors duration-200 ${
-                      pathname.includes('/sirh/admin/empleados') || 
-                      pathname.includes('/sirh/admin/puestos') || 
-                      pathname.includes('/sirh/admin/categorias') ||
-                      pathname.includes('/sirh/admin/usuarios') ||
-                      pathname.includes('/sirh/admin/catalogos')
-                        ? "bg-white/20" 
-                        : "bg-white/10 group-hover:bg-white/15"
-                    }`}>
-                      <LuFolderOpen className="w-5 h-5" />
-                    </div>
-                    <span className="text-sm font-medium">Catálogos</span>
-                  </span>
-                  <svg 
-                    className={`w-4 h-4 transition-transform duration-200 ${catalogosSubmenuOpen ? 'rotate-180' : ''}`}
-                    fill="none" 
-                    stroke="currentColor" 
-                    viewBox="0 0 24 24"
+                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/40">
+                  Administración
+                </p>
+                <div className="space-y-0.5">
+                  <NavGroup
+                    icon={LuFolderOpen}
+                    label="Catálogos"
+                    abierto={catalogosSubmenuOpen}
+                    activo={enCatalogos}
+                    onToggle={() => setCatalogosSubmenuOpen(!catalogosSubmenuOpen)}
                   >
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                  </svg>
-                </button>
-
-                {catalogosSubmenuOpen && (
-                  <div className="ml-6 mt-2 space-y-1 border-l border-white/20 pl-4">
-                    {/* Empleados */}
-                    <Link
-                      href="/sirh/admin/empleados"
-                      onClick={handleLinkClick}
-                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                        pathname === "/sirh/admin/empleados"
-                          ? "bg-white/15 text-white font-semibold shadow-lg"
-                          : "hover:bg-white/10 text-gray-300 hover:text-white"
-                      }`}
-                    >
-                      <LuUsers className="w-4 h-4" />
-                      <span className="text-sm font-medium">Empleados</span>
-                    </Link>
-
-                    {/* Puestos */}
-                    <Link
-                      href="/sirh/admin/puestos"
-                      onClick={handleLinkClick}
-                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                        pathname === "/sirh/admin/puestos"
-                          ? "bg-white/15 text-white font-semibold shadow-lg"
-                          : "hover:bg-white/10 text-gray-300 hover:text-white"
-                      }`}
-                    >
-                      <LuBriefcase className="w-4 h-4" />
-                      <span className="text-sm font-medium">Puestos</span>
-                    </Link>
-
-                    {/* Categorías */}
-                    <Link
-                      href="/sirh/admin/categorias"
-                      onClick={handleLinkClick}
-                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                        pathname === "/sirh/admin/categorias"
-                          ? "bg-white/15 text-white font-semibold shadow-lg"
-                          : "hover:bg-white/10 text-gray-300 hover:text-white"
-                      }`}
-                    >
-                      <LuLayers className="w-4 h-4" />
-                      <span className="text-sm font-medium">Categorías</span>
-                    </Link>
-
-
-                    {/* Catalogos Nomina */}
-                    <Link
-                      href="/sirh/admin/catalogos"
-                      onClick={handleLinkClick}
-                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                        pathname === "/sirh/admin/catalogos"
-                          ? "bg-white/15 text-white font-semibold shadow-lg"
-                          : "hover:bg-white/10 text-gray-300 hover:text-white"
-                      }`}
-                    >
-                      <LuFolderOpen className="w-4 h-4" />
-                      <span className="text-sm font-medium">Catalogos nomina</span>
-                    </Link>
-                    {/* Usuarios */}
-                    <Link
-                      href="/sirh/admin/usuarios"
-                      onClick={handleLinkClick}
-                      className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                        pathname === "/sirh/admin/usuarios"
-                          ? "bg-white/15 text-white font-semibold shadow-lg"
-                          : "hover:bg-white/10 text-gray-300 hover:text-white"
-                      }`}
-                    >
-                      <LuUserCog className="w-4 h-4" />
-                      <span className="text-sm font-medium">Usuarios</span>
-                    </Link>
-                  </div>
-                )}
+                    <NavLink sub href="/sirh/admin/empleados" icon={LuUsers} label="Empleados" activo={pathname === "/sirh/admin/empleados"} onNavigate={handleLinkClick} />
+                    <NavLink sub href="/sirh/admin/puestos" icon={LuBriefcase} label="Puestos" activo={pathname === "/sirh/admin/puestos"} onNavigate={handleLinkClick} />
+                    <NavLink sub href="/sirh/admin/categorias" icon={LuLayers} label="Categorías" activo={pathname === "/sirh/admin/categorias"} onNavigate={handleLinkClick} />
+                    <NavLink sub href="/sirh/admin/catalogos" icon={LuFolderOpen} label="Catálogos de nómina" activo={pathname === "/sirh/admin/catalogos"} onNavigate={handleLinkClick} />
+                    <NavLink sub href="/sirh/admin/usuarios" icon={LuUserCog} label="Usuarios" activo={pathname === "/sirh/admin/usuarios"} onNavigate={handleLinkClick} />
+                  </NavGroup>
+                  <NavLink href="/sirh/admin/bss" icon={LuBellRing} label="BSS" activo={pathname === "/sirh/admin/bss"} onNavigate={handleLinkClick} />
+                  <NavLink href="/sirh/admin/periodos" icon={LuCalendarDays} label="Periodos" activo={pathname === "/sirh/admin/periodos"} onNavigate={handleLinkClick} />
+                  <NavLink href="/sirh/admin/respaldos" icon={LuDatabase} label="Respaldos" activo={pathname === "/sirh/admin/respaldos"} onNavigate={handleLinkClick} />
+                </div>
               </div>
             )}
-
-            {/* BSS */}
-            {isAdmin && (
-              <Link
-                href="/sirh/admin/bss"
-                onClick={handleLinkClick}
-                className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                  pathname === "/sirh/admin/bss"
-                    ? "bg-white/15 text-white font-semibold shadow-lg"
-                    : "hover:bg-white/10 text-gray-300 hover:text-white"
-                }`}
-              >
-                <div className={`p-2 rounded-lg transition-colors duration-200 ${
-                  pathname === "/sirh/admin/bss" 
-                    ? "bg-white/20" 
-                    : "bg-white/10 group-hover:bg-white/15"
-                }`}>
-                  <LuBellRing className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium">BSS</span>
-              </Link>
-            )}
-
-            {/* Periodos */}
-            {isAdmin && (
-              <Link
-                href="/sirh/admin/periodos"
-                onClick={handleLinkClick}
-                className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                  pathname === "/sirh/admin/periodos"
-                    ? "bg-white/15 text-white font-semibold shadow-lg"
-                    : "hover:bg-white/10 text-gray-300 hover:text-white"
-                }`}
-              >
-                <div className={`p-2 rounded-lg transition-colors duration-200 ${
-                  pathname === "/sirh/admin/periodos" 
-                    ? "bg-white/20" 
-                    : "bg-white/10 group-hover:bg-white/15"
-                }`}>
-                  <LuCalendarDays className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium">Periodos</span>
-              </Link>
-            )}
-
-            {/* Respaldos */}
-            {isAdmin && (
-              <Link
-                href="/sirh/admin/respaldos"
-                onClick={handleLinkClick}
-                className={`group flex items-center gap-3 p-3 rounded-xl transition-all duration-200 ${
-                  pathname === "/sirh/admin/respaldos"
-                    ? "bg-white/15 text-white font-semibold shadow-lg"
-                    : "hover:bg-white/10 text-gray-300 hover:text-white"
-                }`}
-              >
-                <div className={`p-2 rounded-lg transition-colors duration-200 ${
-                  pathname === "/sirh/admin/respaldos"
-                    ? "bg-white/20"
-                    : "bg-white/10 group-hover:bg-white/15"
-                }`}>
-                  <LuDatabase className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-medium">Respaldos</span>
-              </Link>
-            )}
-
-            {/* Recibos */}
-            <div>
-              <button
-                onClick={() => setSubmenuOpen(!submenuOpen)}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all duration-200 ${
-                  pathname.includes('/sirh/recibos') 
-                    ? "bg-white/15 text-white" 
-                    : "text-gray-300 hover:bg-white/10 hover:text-white"
-                }`}
-              >
-                <span className="flex items-center gap-3">
-                  <div className={`p-2 rounded-lg transition-colors duration-200 ${
-                    pathname.includes('/sirh/recibos') 
-                      ? "bg-white/20" 
-                      : "bg-white/10 group-hover:bg-white/15"
-                  }`}>
-                    <LuReceipt className="w-5 h-5" />
-                  </div>
-                  <span className="text-sm font-medium">Recibos</span>
-                </span>
-                <svg 
-                  className={`w-4 h-4 transition-transform duration-200 ${submenuOpen ? 'rotate-180' : ''}`}
-                  fill="none" 
-                  stroke="currentColor" 
-                  viewBox="0 0 24 24"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-                </svg>
-              </button>
-
-              {submenuOpen && (
-                <div className="ml-6 mt-2 space-y-1 border-l border-white/20 pl-4">
-                  <Link
-                    href="/sirh/recibos"
-                    onClick={handleLinkClick}
-                    className={`block px-3 py-2 rounded-lg text-sm transition-colors duration-200 ${
-                      pathname === "/sirh/recibos"
-                        ? "bg-white/15 text-white font-medium"
-                        : "text-gray-300 hover:bg-white/10 hover:text-white"
-                    }`}
-                  >
-                    Mis Recibos
-                  </Link>
-                </div>
-              )}
-            </div>
           </nav>
 
-          {/* Footer */}
-          <div className="p-4 border-t border-white/10">
-            <div className="text-center">
-              <p className="text-white/60 text-xs">
-                Â© {new Date().getFullYear()} INJUVE
-              </p>
-              <p className="text-white/40 text-xs mt-1">
-                v2.0.0
-              </p>
-            </div>
+          {/* Pie */}
+          <div className="flex items-center justify-between border-t border-white/10 px-5 py-3 text-xs text-white/[0.45]">
+            <span>© {new Date().getFullYear()} INJUVE BC</span>
+            <span className="cifras">v2.0.0</span>
           </div>
         </div>
       </aside>
     </>
   );
 };
-
