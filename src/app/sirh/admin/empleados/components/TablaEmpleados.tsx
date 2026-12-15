@@ -94,10 +94,20 @@ export const TablaEmpleados = ({ tipo: tipoProp = 1 }: { tipo?: number }) => {
     }
   };
 
+  const termino = busqueda.trim().toLowerCase();
+  const esNumeroEmpleado = /^\d+$/.test(termino);
+
   const empleadosFiltrados = empleados
     .filter((emp) => {
-      const texto = `${emp.NOMBRE} ${emp.APPAT} ${emp.APMAT} ${emp.RFC} ${emp.CURP} ${emp.EMAIL}`.toLowerCase();
-      return texto.includes(busqueda.toLowerCase());
+      if (!termino) return true;
+      // Búsqueda numérica = número de empleado. Si se buscara también en RFC/CURP,
+      // "941" coincidiría con cualquiera nacido en 1994-1 (p. ej. RFC XXXX941203).
+      if (esNumeroEmpleado) return String(emp.EMPLEADO).startsWith(termino);
+      const texto = [emp.EMPLEADO, emp.NOMBRE, emp.APPAT, emp.APMAT, emp.RFC, emp.CURP, emp.EMAIL]
+        .map((v) => v ?? "")
+        .join(" ")
+        .toLowerCase();
+      return texto.includes(termino);
     })
     .sort((a, b) => {
       const valorA = a[sortKey];
